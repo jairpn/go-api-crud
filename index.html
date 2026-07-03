@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD de Tarefas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        h1 {
+            color: #333;
+        }
+        #formNovaTarefa {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        #inputTitulo {
+            flex: 1;
+            padding: 8px;
+            font-size: 16px;
+        }
+        button {
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            margin-bottom: 6px;
+        }
+        .titulo-concluida {
+            text-decoration: line-through;
+            color: #888;
+        }
+        .titulo {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Minhas Tarefas</h1>
+
+    <form id="formNovaTarefa">
+        <input type="text" id="inputTitulo" placeholder="Digite uma nova tarefa" required>
+        <button type="submit">Adicionar</button>
+    </form>
+
+    <ul id="listaTarefas"></ul>
+
+    <script>
+        const API_URL = "http://localhost:8080/tarefas";
+
+        const listaTarefas = document.getElementById("listaTarefas");
+        const formNovaTarefa = document.getElementById("formNovaTarefa");
+        const inputTitulo = document.getElementById("inputTitulo");
+
+        // Busca todas as tarefas na API e desenha na tela
+        async function carregarTarefas() {
+            const resposta = await fetch(API_URL);
+            const tarefas = await resposta.json();
+
+            listaTarefas.innerHTML = "";
+
+            tarefas.forEach(tarefa => {
+                const item = document.createElement("li");
+
+                const spanTitulo = document.createElement("span");
+                spanTitulo.textContent = tarefa.titulo;
+                spanTitulo.className = "titulo";
+                if (tarefa.concluida) {
+                    spanTitulo.classList.add("titulo-concluida");
+                }
+
+                const botaoConcluir = document.createElement("button");
+                botaoConcluir.textContent = tarefa.concluida ? "Desmarcar" : "Concluir";
+                botaoConcluir.onclick = () => alternarConcluida(tarefa);
+
+                const botaoExcluir = document.createElement("button");
+                botaoExcluir.textContent = "Excluir";
+                botaoExcluir.onclick = () => excluirTarefa(tarefa.id);
+
+                item.appendChild(spanTitulo);
+                item.appendChild(botaoConcluir);
+                item.appendChild(botaoExcluir);
+
+                listaTarefas.appendChild(item);
+            });
+        }
+
+        // Cria uma nova tarefa (POST)
+        async function criarTarefa(titulo) {
+            await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ titulo: titulo, concluida: false })
+            });
+            carregarTarefas();
+        }
+
+        // Alterna o status concluída/não concluída (PUT)
+        async function alternarConcluida(tarefa) {
+            await fetch(`${API_URL}/${tarefa.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    titulo: tarefa.titulo,
+                    concluida: !tarefa.concluida
+                })
+            });
+            carregarTarefas();
+        }
+
+        // Exclui uma tarefa (DELETE)
+        async function excluirTarefa(id) {
+            await fetch(`${API_URL}/${id}`, {
+                method: "DELETE"
+            });
+            carregarTarefas();
+        }
+
+        // Escuta o envio do formulário para criar nova tarefa
+        formNovaTarefa.addEventListener("submit", (evento) => {
+            evento.preventDefault();
+            const titulo = inputTitulo.value.trim();
+            if (titulo) {
+                criarTarefa(titulo);
+                inputTitulo.value = "";
+            }
+        });
+
+        // Carrega as tarefas assim que a página abre
+        carregarTarefas();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Executável gerado pelo Go
+*.exe
+*.exe~
+go-api
+
+# Arquivos de ambiente (caso venha a criar no futuro)
+.env
+
+# Arquivos do sistema Windows
+Thumbs.db
+desktop.ini
